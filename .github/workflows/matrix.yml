@@ -59,12 +59,17 @@ jobs:
         MERGES=$(jq -c '{merges: .merges}' matrix.json)
         echo "builds=${BUILDS}" >> "${GITHUB_OUTPUT}"
         echo "merges=${MERGES}" >> "${GITHUB_OUTPUT}"
+        echo "build-count=$(jq '.builds | length' matrix.json)" >> "${GITHUB_OUTPUT}"
     outputs:
       builds: "${{ steps.capture-matrix.outputs.builds }}"
       merges: "${{ steps.capture-matrix.outputs.merges }}"
+      build-count: "${{ steps.capture-matrix.outputs.build-count }}"
   build:
     name: "build ${{ matrix.builds.branch }} ${{ matrix.builds.version }} ${{ matrix.builds.flavor }} ${{ matrix.builds.arch }}"
     needs: matrix
+    # GitHub fails the whole run when a matrix has no entries, which is the
+    # normal outcome of a `new` build when no kernel branch has moved.
+    if: ${{ needs.matrix.outputs.build-count != '0' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.matrix.outputs.builds) }}
