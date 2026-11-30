@@ -60,10 +60,12 @@ jobs:
         echo "builds=${BUILDS}" >> "${GITHUB_OUTPUT}"
         echo "merges=${MERGES}" >> "${GITHUB_OUTPUT}"
         echo "build-count=$(jq '.builds | length' matrix.json)" >> "${GITHUB_OUTPUT}"
+        echo "merge-count=$(jq '.merges | length' matrix.json)" >> "${GITHUB_OUTPUT}"
     outputs:
       builds: "${{ steps.capture-matrix.outputs.builds }}"
       merges: "${{ steps.capture-matrix.outputs.merges }}"
       build-count: "${{ steps.capture-matrix.outputs.build-count }}"
+      merge-count: "${{ steps.capture-matrix.outputs.merge-count }}"
   build:
     name: "build ${{ matrix.builds.branch }} ${{ matrix.builds.version }} ${{ matrix.builds.flavor }} ${{ matrix.builds.arch }}"
     needs: matrix
@@ -199,7 +201,7 @@ jobs:
     # manifest lists. Only runs when publishing; no-op when nothing was pushed.
     name: "merge ${{ matrix.merges.branch }} ${{ matrix.merges.version }} ${{ matrix.merges.flavor }}"
     needs: [matrix, build]
-    if: ${{ inputs.publish && needs.matrix.outputs.merges != '' }}
+    if: ${{ inputs.publish && needs.matrix.outputs.merge-count != '0' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.matrix.outputs.merges) }}
