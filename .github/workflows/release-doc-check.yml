@@ -1,8 +1,8 @@
 name: release-doc-check
 
-# RELEASE.md describes these workflows and build inputs step by step, so a change to one of them
-# usually changes a step. Fail the PR until RELEASE.md changes with it, or a
-# reviewer adds the release-doc-unaffected label.
+# RELEASE.md and the release skill (.claude/skills/release/SKILL.md) describe these workflows and build inputs,
+# so a change to one of them usually changes a step. Fail the PR until one of
+# them changes with it, or a reviewer adds the release-doc-unaffected label.
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   check:
-    name: RELEASE.md changes with the release workflows
+    name: Release docs change with the release workflows
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,7 +35,7 @@ jobs:
       with:
         egress-policy: audit
 
-    - name: Require a RELEASE.md change or the release-doc-unaffected label
+    - name: Require a RELEASE.md or release skill change, or the release-doc-unaffected label
       env:
         GH_TOKEN: ${{ github.token }}
         REPO: ${{ github.repository }}
@@ -44,11 +44,11 @@ jobs:
       run: |
         set -euo pipefail
         if [ "${OPTED_OUT}" = 'true' ]; then
-          echo "release-doc-unaffected is set, so RELEASE.md does not need to change." >>"${GITHUB_STEP_SUMMARY}"
+          echo "release-doc-unaffected is set, so RELEASE.md and the release skill do not need to change." >>"${GITHUB_STEP_SUMMARY}"
           exit 0
         fi
-        if gh api --paginate "repos/${REPO}/pulls/${PR}/files" --jq '.[].filename' | grep -qx 'RELEASE.md'; then
+        if gh api --paginate "repos/${REPO}/pulls/${PR}/files" --jq '.[].filename' | grep -qxE 'RELEASE\.md|\.claude/skills/release/SKILL\.md'; then
           exit 0
         fi
-        echo "::error title=RELEASE.md not updated::This PR changes the kernel build or publish flow that RELEASE.md describes. Update the affected steps in RELEASE.md, or add the release-doc-unaffected label if no step changes."
+        echo "::error title=Release docs not updated::This PR changes the kernel build or publish flow that RELEASE.md and .claude/skills/release/SKILL.md describe. Update the affected steps in the skill (and RELEASE.md if the summary changes), or add the release-doc-unaffected label if nothing changes."
         exit 1
