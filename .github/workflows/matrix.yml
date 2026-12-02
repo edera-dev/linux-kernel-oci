@@ -202,7 +202,9 @@ jobs:
     # Each image is merged on its own once its builds are done, so a failed build of one
     # branch or flavor does not leave every other image in the run untagged. The digest
     # check below keeps an image whose other arch failed from publishing single-arch.
-    if: ${{ !cancelled() && inputs.publish && needs.matrix.outputs.merges != '' }}
+    # A skipped build means nothing was built (or the matrix failed), and an empty merge
+    # matrix would fail the run.
+    if: ${{ !cancelled() && inputs.publish && needs.build.result != 'skipped' && needs.matrix.outputs.merges != '' }}
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.matrix.outputs.merges) }}
@@ -258,11 +260,19 @@ jobs:
           ARCHS: "${{ join(matrix.merges.archs, ' ') }}"
           PREFIX: "digests-${{ matrix.merges.branch }}-${{ matrix.merges.version }}-${{ matrix.merges.flavor }}"
         run: |
+          # shellcheck disable=SC2086 # ARCHS is a space-separated list, split on purpose.
+          set -- ${ARCHS}
+          ARCH_COUNT=$#
           for arch in ${ARCHS}; do
-            if [ ! -s "${DIGESTS_DIR}/${PREFIX}-${arch}/digests.json" ]; then
-              echo "no ${arch} build for ${PREFIX#digests-}; not publishing it" >&2
-              exit 1
+            if [ -s "${DIGESTS_DIR}/${PREFIX}-${arch}/digests.json" ]; then
+              continue
             fi
+            # A pattern that matches a single artifact may be extracted into DIGESTS_DIR itself.
+            if [ "${ARCH_COUNT}" = 1 ] && [ -s "${DIGESTS_DIR}/digests.json" ]; then
+              continue
+            fi
+            echo "no ${arch} build for ${PREFIX#digests-}; not publishing it" >&2
+            exit 1
           done
       - name: generate merge script
         run: uv run ./hack/build/generate-merge-script.py
