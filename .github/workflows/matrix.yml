@@ -199,8 +199,8 @@ jobs:
     # manifest lists. Only runs when publishing; no-op when nothing was pushed.
     name: "merge ${{ matrix.merges.branch }} ${{ matrix.merges.version }} ${{ matrix.merges.flavor }}"
     needs: [matrix, build]
-    # Each image is merged on its own once its builds are done, so a failed build of one
-    # branch or flavor does not leave every other image in the run untagged. The digest
+    # Runs once the whole build matrix is done, even if some builds failed, so a failed
+    # build of one branch or flavor does not leave every other image untagged. The digest
     # check below keeps an image whose other arch failed from publishing single-arch.
     # A skipped build means nothing was built (or the matrix failed), and an empty merge
     # matrix would fail the run.

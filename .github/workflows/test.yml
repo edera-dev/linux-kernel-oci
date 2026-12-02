@@ -19,7 +19,7 @@ jobs:
     uses: ./.github/workflows/matrix.yml
     secrets: inherit
     with:
-      # zone-shirudo is the only build of another tree; a change that breaks it would
-      # otherwise first fail after merge, where it stops every image from being tagged.
+      # zone-shirudo is the only build of another tree; without it here, a change that
+      # breaks it would first fail in a publishing run after merge.
       spec: "rebuild:flavor=host,zone,zone-nvidiagpu,zone-shirudo"
       publish: false
