@@ -20,7 +20,7 @@ ADD ${NV_MODULES_TARBALL_URL} /nvidia-modules.tar.gz
 # reviewed digest bumps - see Dockerfile.buildenv and buildenv.yml. Dependabot
 # keeps the pin current, with buildenv-diff.yml summarizing the package
 # changes in each bump PR.
-FROM --platform=$BUILDPLATFORM ghcr.io/edera-dev/kernel-buildenv:latest@sha256:dacf928f47dc2dd648632e1b04423ec7bb9f2031462b2a8d96621f2759fe8039 AS buildenv
+FROM --platform=$BUILDPLATFORM ghcr.io/edera-dev/kernel-buildenv:latest@sha256:a4d0b9345d9d9e08e93bd94f21444baa657475816bbaeef6d052ff9efb0b3203 AS buildenv
 COPY --chown=build:build . /build
 USER build
 WORKDIR /build
