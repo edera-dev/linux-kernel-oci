@@ -74,6 +74,11 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.matrix.outputs.builds) }}
     runs-on: "${{ matrix.builds.runner }}"
+    # The read-write cache credential lives in the sccache-rw environment,
+    # which deploys from main only. Non-publishing runs (pull requests,
+    # test.yml) get an environment that holds nothing, so no job a pull
+    # request runs can hold the credential.
+    environment: ${{ inputs.publish && 'sccache-rw' || 'sccache-ro' }}
     env:
       KERNEL_PUBLISH: "${{ inputs.publish }}"
       KERNEL_VERSION: "${{ matrix.builds.version }}"
@@ -158,6 +163,7 @@ jobs:
           connection-string-rw: ${{ secrets.SCCACHE_AZURE_CONNECTION_STRING }}
           connection-string-ro: ${{ secrets.SCCACHE_AZURE_CONNECTION_STRING_RO }}
           key-prefix: kernel
+          trusted-events: ${{ inputs.publish && 'push schedule workflow_dispatch' || 'none' }}
       - name: Install the latest version of uv
         uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
