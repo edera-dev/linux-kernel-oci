@@ -7,6 +7,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  id-token: write
 jobs:
   refresh:
     name: Open PR if NVIDIA versions changed
@@ -26,12 +27,13 @@ jobs:
           python-version: "3.14"
       - name: scrape upstream and rewrite config.yaml
         run: uv run ./hack/build/refresh-nvidia-versions.py
+      # Authenticates as the App through the workflow's OIDC token; the App's
+      # workload federation policy trusts this workflow file on main.
       - name: generate cultivator token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: generate-token
         with:
-          app-id: "${{ secrets.EDERA_CULTIVATION_APP_ID }}"
-          private-key: "${{ secrets.EDERA_CULTIVATION_APP_PRIVATE_KEY }}"
+          client-id: "${{ vars.EDERA_CULTIVATION_APP_CLIENT_ID }}"
           # Scope the minted token to only what create-pull-request needs:
           # push the branch (contents) and open/update the PR (pull-requests).
           permission-contents: write
