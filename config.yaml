@@ -23,6 +23,13 @@ branches:
   aliases:
   - latest
 
+# Shirudo's pinned bpf-next tree with its kernel patches, for Shirudo zones in
+# EderaON. It is not an Edera stack branch, so it builds only its own flavor.
+- name: shirudo
+  ref: shirudo/bpf-next
+  flavors:
+  - zone-shirudo
+
 # Disable mainline for now to avoid long kernel build times.
 #- name: mainline
 #  ref: edera/mainline
@@ -53,6 +60,16 @@ flavors:
 - name: zone-amdgpu
   constraints:
     lower: '6.1'
+- name: zone-shirudo
+  # zone kernel for Shirudo, a BPF LSM that only accepts signed BPF: BPF LSM,
+  # module signing, dm-verity root hash signatures and the TPM CRB driver.
+  # Every symbol in its fragment is checked after olddefconfig.
+  architectures:
+  - x86_64
+  - aarch64
+  constraints:
+    branches:
+    - shirudo
 - name: zone-tpu
   # zone kernel for Google TPU passthrough: VFIO PCI, plus a hook that binds the TPU to vfio-pci
   architectures:

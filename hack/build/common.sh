@@ -180,6 +180,15 @@ zone-tiny)
 		--required "${CRIT_DIR}/zone-tiny.required.conf" \
 		--forbidden "${CRIT_DIR}/zone-tiny.forbidden.conf"
 	;;
+zone-shirudo)
+	# shellcheck disable=SC2086
+	make -C "${KERNEL_SRC}" O="${KERNEL_OBJ}" ARCH="${TARGET_ARCH_KERNEL}" "${CROSS_COMPILE_MAKE}" olddefconfig $MAKE_CONFIG_FRAGMENTS
+	# Shirudo's pre-flight refuses a kernel missing any of these, so a symbol that
+	# olddefconfig drops fails the build here instead of the zone at boot.
+	uv run "${KERNEL_DIR}/hack/build/verify-config.py" \
+		--config "${KERNEL_OBJ}/.config" \
+		--fragment "${VARIANT_FRAGMENT_CONFIG}"
+	;;
 *)
 	# shellcheck disable=SC2086
 	make -C "${KERNEL_SRC}" O="${KERNEL_OBJ}" ARCH="${TARGET_ARCH_KERNEL}" "${CROSS_COMPILE_MAKE}" olddefconfig $MAKE_CONFIG_FRAGMENTS

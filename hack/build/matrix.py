@@ -160,6 +160,7 @@ def resolve_branches() -> tuple[dict[str, any], ...]:
                 "short_commit": commit[:SHORT_COMMIT_LENGTH],
                 "version": version,
                 "aliases": list(maybe(branch_info, "aliases", [])),
+                "flavors": maybe(branch_info, "flavors"),
             }
         )
     return tuple(resolved)
@@ -340,6 +341,10 @@ def generate_matrix(branches: list[dict[str, any]]) -> list[dict[str, any]]:
 
         for flavor_info in CONFIG["flavors"]:
             flavor = flavor_info["name"]
+            # A branch that lists its flavors builds only those, so a special-purpose
+            # tree does not publish every standard image as well.
+            if branch["flavors"] is not None and flavor not in branch["flavors"]:
+                continue
             if "constraints" in flavor_info and not matches_constraints(
                 branch["name"], flavor, flavor_info["constraints"]
             ):
