@@ -1,5 +1,7 @@
 # linux-kernel-oci
 
+To publish kernels and get them pinned into Edera Protect, follow [RELEASE.md](RELEASE.md).
+
 Builds the Linux kernel into OCI images.
 
 ## Build overview
@@ -50,10 +52,10 @@ distinguish two such builds.
 
 ### Build specifications
 
-The `Build Kernels` action takes a build spec of `<type>[:<constraints>]`:
+The `Kernel Build` workflow takes a build spec of `<type>[:<constraints>]`:
 
-- `new` (default) - build only what the registry does not already have. Since each build carries an
-  immutable `<version>-g<commit>` tag, this means "build every branch that has moved". This is what the
+- `new` (default) - build only what the registry does not already have. Since each build carries a
+  `<version>-g<commit>` tag (republished only when a `configs/**` change forces a rebuild), this means "build every branch that has moved". This is what the
   weekly cron runs.
 - `rebuild` - build everything the config selects, published or not. Use this when something other than the
   kernel source changed: a kconfig fragment, the buildenv, the packaging. A merge touching `configs/**`
@@ -76,14 +78,14 @@ See the [configs](/configs/README.md) directory for more info.
 ## Building your own kernels with custom KConfig (Using Github Actions)
 
 1. Fork [this repo](https://github.com/edera-dev/linux-kernel-oci.git) into your Github org/account.
-1. Inspect the Github Action file [.github/workflows/build.yaml](/.github/workflows/build.yaml):
+1. Inspect the Github Action file [.github/workflows/build.yml](/.github/workflows/build.yml):
    1. This will use the default `GITHUB_TOKEN` granted to all Github Action workflows by default to push OCI images to `ghcr.io` in your fork's context. Refer to [Github's documentation](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) for details on access permissions and how `GITHUB_TOKEN` works.
    1. You should not need to make changes to this file, but it is best practice to understand what an Action does and what permissions it expects **before** you run it.
 1. Edit [config.yaml](/config.yaml) in the root of your fork:
    1. Edit the line `imageNameFormat: "ghcr.io/edera-dev/[image]:[tag]"` and change it to `imageNameFormat: "ghcr.io/<your GH org>/[image]:[tag]"`
    1. Add or remove any `Kconfig` options you want to the `flavor` and `variant` Kconfig fragments in [configs](/configs), as outlined by the [README](/configs/README.md) in that folder.
    1. Commit those changes to `main` in your fork.
-1. From your forked repository's `Actions` tab, run the `Build Kernels` job with a Build Specification like: `rebuild:flavor=zone,host`. This will build the `zone` and `host` flavors of every branch in `config.yaml`.
+1. From your forked repository's `Actions` tab, run the `Kernel Build` workflow with a Build Specification like: `rebuild:flavor=zone,host`. This will build the `zone` and `host` flavors of every branch in `config.yaml`.
    1. ![Example](/images/job-example.png)
 
 ## Building your own kernels with custom KConfig (Locally, for debugging)

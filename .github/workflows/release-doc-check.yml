@@ -1,0 +1,54 @@
+name: release-doc-check
+
+# RELEASE.md and the release skill (.claude/skills/release/SKILL.md) describe these workflows and build inputs,
+# so a change to one of them usually changes a step. Fail the PR until one of
+# them changes with it, or a reviewer adds the release-doc-unaffected label.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+    branches: [main]
+    paths:
+    - .github/workflows/build.yml
+    - .github/workflows/matrix.yml
+    - .github/workflows/test.yml
+    - .github/workflows/refresh-nvidia.yml
+    - config.yaml
+    - hack/build/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-doc-check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Release docs change with the release workflows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+    - name: harden runner
+      uses: step-security/harden-runner@b09bb98e06d4d774595224525879c09bc6e98c40 # v2.20.1
+      with:
+        egress-policy: audit
+
+    - name: Require a RELEASE.md or release skill change, or the release-doc-unaffected label
+      env:
+        GH_TOKEN: ${{ github.token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        OPTED_OUT: ${{ contains(github.event.pull_request.labels.*.name, 'release-doc-unaffected') }}
+      run: |
+        set -euo pipefail
+        if [ "${OPTED_OUT}" = 'true' ]; then
+          echo "release-doc-unaffected is set, so RELEASE.md and the release skill do not need to change." >>"${GITHUB_STEP_SUMMARY}"
+          exit 0
+        fi
+        if gh api --paginate "repos/${REPO}/pulls/${PR}/files" --jq '.[].filename' | grep -qxE 'RELEASE\.md|\.claude/skills/release/SKILL\.md'; then
+          exit 0
+        fi
+        echo "::error title=Release docs not updated::This PR changes the kernel build or publish flow that RELEASE.md and .claude/skills/release/SKILL.md describe. Update the affected steps in the skill (and RELEASE.md if the summary changes), or add the release-doc-unaffected label if nothing changes."
+        exit 1
