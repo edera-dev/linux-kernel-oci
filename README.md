@@ -22,8 +22,10 @@ This repo is a series of helper scripts and Github Actions that
 | --- | --- | --- |
 | `6.18-lts` | `edera/6.18-lts` | The 6.18 LTS series with the Edera stack. Also publishes `latest`. |
 | `mainline` | `edera/mainline` | Current mainline (including `-rc`) with the Edera stack. |
+| `shirudo` | `shirudo/bpf-next` | Shirudo's pinned bpf-next tree with its kernel patches, for Shirudo zones in EderaON. Not an Edera stack branch. Builds only `zone-shirudo`. |
 
-Adding a branch is three lines in `config.yaml`; nothing else needs to know about it.
+Adding a branch is three lines in `config.yaml`; nothing else needs to know about it. A branch builds every flavor
+its constraints allow, unless it lists `flavors`, in which case it builds only those.
 
 ### Image tags
 
