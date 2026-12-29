@@ -13,7 +13,8 @@ RUN export DEBIAN_FRONTEND=noninteractive && apt-get update && apt-get install -
       build-essential squashfs-tools python3-yaml \
       patch diffutils sed mawk findutils zstd \
       python3 python3-packaging curl rsync cpio gpg grep \
-      flex bison pahole libssl-dev libelf-dev bc kmod \
+      flex bison libssl-dev libelf-dev bc kmod \
+      cmake libdw-dev zlib1g-dev xz-utils \
       apparmor && \
       rm -rf /var/lib/apt/lists/*
 ARG TARGETARCH
@@ -21,6 +22,22 @@ RUN if [ "${TARGETARCH}" = "amd64" ]; then \
       apt-get update && apt-get install -y linux-headers-amd64 g++-aarch64-linux-gnu gcc-aarch64-linux-gnu && rm -rf /var/lib/apt/lists/*; fi
 RUN if [ "${TARGETARCH}" = "arm64" ]; then \
       apt-get update && apt-get install -y linux-headers-arm64 g++-x86-64-linux-gnu gcc-x86-64-linux-gnu && rm -rf /var/lib/apt/lists/*; fi
+
+# pahole from source: bookworm's 1.24 cannot generate BTF for current kernels (the
+# Shirudo zone kernel, a 7.4 bpf-next tree, fails at the BTF step with it). It ships
+# libbpf in the tarball, so the build needs no network beyond this download.
+ARG PAHOLE_VERSION=1.31
+ARG PAHOLE_SHA256=0a7f255ccacf8cc7f8cd119099eb327179b4b3c67cb015af646af6d0cb03054d
+RUN curl -Lf -o /tmp/dwarves.tar.xz "https://fedorapeople.org/~acme/dwarves/dwarves-${PAHOLE_VERSION}.tar.xz" && \
+    echo "${PAHOLE_SHA256}  /tmp/dwarves.tar.xz" | sha256sum -c - && \
+    tar -xJ -C /tmp -f /tmp/dwarves.tar.xz && \
+    cmake -S "/tmp/dwarves-${PAHOLE_VERSION}" -B /tmp/dwarves-build \
+      -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr/local -D__LIB=lib && \
+    cmake --build /tmp/dwarves-build -j"$(nproc)" && \
+    cmake --install /tmp/dwarves-build && \
+    ldconfig && \
+    rm -rf /tmp/dwarves.tar.xz "/tmp/dwarves-${PAHOLE_VERSION}" /tmp/dwarves-build && \
+    pahole --version | grep -qx "v${PAHOLE_VERSION}"
 
 # Use the edera fork, specifically because upstream serves a stale cached object
 # for any translation unit using the assembler's `.incbin` or `.include`, because
@@ -109,6 +126,7 @@ RUN cd /tmp/warm && uv sync --frozen && \
 RUN mkdir -p /usr/share/buildenv && \
     { dpkg-query -W -f '${Package}\t${Version}\t${Architecture}\n' | sort; \
       printf 'sccache\t%s\tgithub-release\n' "${SCCACHE_VERSION}"; \
+      printf 'pahole\t%s\tsource\n' "${PAHOLE_VERSION}"; \
       printf 'uv\t%s\tgithub-release\n' "${UV_VERSION}"; \
       printf 'python\t%s\tuv-managed\n' "${UV_PYTHON_VERSION}"; } \
       >/usr/share/buildenv/packages.tsv
